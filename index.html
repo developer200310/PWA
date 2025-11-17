@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Personnel - Suivi de Dépenses</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-wallet"></i>
+                    <h1>Budget Personnel</h1>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#" class="active" data-tab="dashboard">Tableau de bord</a></li>
+                        <li><a href="#" data-tab="expenses">Dépenses</a></li>
+                        <li><a href="#" data-tab="analytics">Analyses</a></li>
+                        <li><a href="#" data-tab="export">Export</a></li>
+                    </ul>
+                </nav>
+                <div class="user-section" id="userSection">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <span id="userName">Utilisateur</span>
+                    <button id="logoutBtn" style="display: none;">Déconnexion</button>
+                    <button id="loginBtn">Connexion</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Section Tableau de bord -->
+        <div class="main-content tab-content active" id="dashboard-content">
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Ajouter une dépense</h2>
+                    </div>
+                    <form id="expenseForm">
+                        <div class="form-group">
+                            <label for="amount">Montant (MAD)</label>
+                            <input type="number" id="amount" step="0.01" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="category">Catégorie</label>
+                            <select id="category">
+                                <option value="">Sélectionnez une catégorie</option>
+                                <option value="Alimentation">Alimentation</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Logement">Logement</option>
+                                <option value="Loisirs">Loisirs</option>
+                                <option value="Santé">Santé</option>
+                                <option value="Autres">Autres</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Date</label>
+                            <input type="date" id="date">
+                        </div>
+                        <div class="form-group">
+                            <label for="desc">Description</label>
+                            <input type="text" id="desc" placeholder="Note optionnelle">
+                        </div>
+                        <button type="submit">Ajouter la dépense</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Filtres</h2>
+                    </div>
+                    <div class="filters">
+                        <select id="filterMonth">
+                            <option value="">Tous les mois</option>
+                        </select>
+                        <select id="filterCategory">
+                            <option value="">Toutes catégories</option>
+                            <option value="Alimentation">Alimentation</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Logement">Logement</option>
+                            <option value="Loisirs">Loisirs</option>
+                            <option value="Santé">Santé</option>
+                            <option value="Autres">Autres</option>
+                        </select>
+                    </div>
+                    <button id="resetFilters" class="danger">Réinitialiser les filtres</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Synchronisation</h2>
+                    </div>
+                    <div class="sync-status" id="syncStatus">
+                        <i class="fas fa-cloud"></i>
+                        <span>Données locales uniquement</span>
+                    </div>
+                    <button id="syncButton" class="success" style="width: 100%; margin-top: 10px;">
+                        <i class="fas fa-sync-alt"></i> Synchroniser
+                    </button>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Résumé du mois</h2>
+                        <span id="currentMonth"></span>
+                    </div>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="summary-label">Total dépenses</div>
+                            <div class="summary-value" id="totalExpenses">0 MAD</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Dépenses moyennes</div>
+                            <div class="summary-value" id="averageExpenses">0 MAD</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Dépenses aujourd'hui</div>
+                            <div class="summary-value" id="todayExpenses">0 MAD</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Dépenses cette semaine</div>
+                            <div class="summary-value" id="weekExpenses">0 MAD</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Dépenses par catégorie</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Historique des dépenses</h2>
+                    </div>
+                    <ul class="expense-list" id="expenseList">
+                        <!-- Les dépenses seront affichées ici dynamiquement -->
+                    </ul>
+                    <div class="empty-state" id="emptyState">
+                        <i class="fas fa-receipt"></i>
+                        <h3>Aucune dépense enregistrée</h3>
+                        <p>Commencez par ajouter votre première dépense en utilisant le formulaire à gauche.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Dépenses -->
+        <div class="expenses-content tab-content" id="expenses-content">
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Filtres Avancés</h2>
+                    </div>
+                    <div class="form-group">
+                        <label for="expenseSearch">Rechercher</label>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="expenseSearch" placeholder="Rechercher une dépense...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="dateRange">Période</label>
+                        <select id="dateRange">
+                            <option value="all">Toutes les dates</option>
+                            <option value="today">Aujourd'hui</option>
+                            <option value="week">Cette semaine</option>
+                            <option value="month">Ce mois</option>
+                            <option value="last-month">Mois dernier</option>
+                            <option value="year">Cette année</option>
+                            <option value="custom">Personnalisée</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="amountRange">Montant</label>
+                        <select id="amountRange">
+                            <option value="all">Tous les montants</option>
+                            <option value="0-100">0 - 100 MAD</option>
+                            <option value="100-500">100 - 500 MAD</option>
+                            <option value="500-1000">500 - 1000 MAD</option>
+                            <option value="1000+">Plus de 1000 MAD</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="categoryFilter">Catégorie</label>
+                        <select id="categoryFilter">
+                            <option value="all">Toutes catégories</option>
+                            <option value="Alimentation">Alimentation</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Logement">Logement</option>
+                            <option value="Loisirs">Loisirs</option>
+                            <option value="Santé">Santé</option>
+                            <option value="Autres">Autres</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sortBy">Trier par</label>
+                        <select id="sortBy">
+                            <option value="date-desc">Date (récent)</option>
+                            <option value="date-asc">Date (ancien)</option>
+                            <option value="amount-desc">Montant (élevé)</option>
+                            <option value="amount-asc">Montant (faible)</option>
+                            <option value="category">Catégorie</option>
+                        </select>
+                    </div>
+                    <button id="applyFilters" class="success">Appliquer les filtres</button>
+                    <button id="resetAllFilters" class="danger">Réinitialiser</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Statistiques Rapides</h2>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Dépenses</div>
+                            <div class="stat-value" id="totalExpensesCount">0</div>
+                            <div class="stat-label" id="totalExpensesAmount">0 MAD</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Moyenne/Mois</div>
+                            <div class="stat-value" id="averageMonthly">0 MAD</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Catégorie Principale</div>
+                            <div class="stat-value" id="topCategory">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Dépense Max</div>
+                            <div class="stat-value" id="maxExpense">0 MAD</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Gestion des Dépenses</h2>
+                        <div class="bulk-actions">
+                            <button id="addExpenseBtn" class="success">
+                                <i class="fas fa-plus"></i> Nouvelle Dépense
+                            </button>
+                            <button id="exportSelection" class="success">
+                                <i class="fas fa-download"></i> Exporter Sélection
+                            </button>
+                            <button id="deleteSelected" class="danger">
+                                <i class="fas fa-trash"></i> Supprimer Sélection
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="expense-table">
+                            <thead>
+                                <tr>
+                                    <th width="50">
+                                        <input type="checkbox" id="selectAll">
+                                    </th>
+                                    <th width="100">Date</th>
+                                    <th>Catégorie</th>
+                                    <th width="120">Montant</th>
+                                    <th>Description</th>
+                                    <th width="100">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expensesTableBody">
+                                <!-- Les dépenses seront affichées ici dynamiquement -->
+                            </tbody>
+                        </table>
+                        <div class="empty-table" id="emptyTable">
+                            <i class="fas fa-receipt"></i>
+                            <h3>Aucune dépense trouvée</h3>
+                            <p>Ajustez vos filtres ou ajoutez une nouvelle dépense.</p>
+                        </div>
+                    </div>
+
+                    <div class="pagination">
+                        <button class="page-btn" id="prevPage">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div id="pageNumbers"></div>
+                        <button class="page-btn" id="nextPage">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Analytics -->
+        <div class="tab-content" id="analytics-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Analyse des dépenses</h2>
+                </div>
+                <div class="chart-full">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Répartition par catégorie</h2>
+                </div>
+                <div class="chart-full">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Comparaison mensuelle</h2>
+                </div>
+                <div class="chart-full">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Export -->
+        <div class="tab-content" id="export-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Exporter les données</h2>
+                </div>
+                <p>Exportez vos données de dépenses pour les analyser dans d'autres applications ou les archiver.</p>
+
+                <div class="export-options">
+                    <button id="exportCSV" class="success">
+                        <i class="fas fa-file-csv"></i> Exporter CSV
+                    </button>
+                    <button id="exportPDF" class="danger">
+                        <i class="fas fa-file-pdf"></i> Exporter PDF
+                    </button>
+                    <button id="exportJSON" class="success">
+                        <i class="fas fa-file-code"></i> Exporter JSON
+                    </button>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="exportRange">Période d'export</label>
+                    <select id="exportRange">
+                        <option value="all">Toutes les données</option>
+                        <option value="month">Ce mois</option>
+                        <option value="last-month">Mois dernier</option>
+                        <option value="year">Cette année</option>
+                        <option value="custom">Personnalisée</option>
+                    </select>
+                </div>
+
+                <div id="customRange" style="display: none;">
+                    <div class="form-group">
+                        <label for="startDate">Date de début</label>
+                        <input type="date" id="startDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="endDate">Date de fin</label>
+                        <input type="date" id="endDate">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal pour l'édition d'une dépense -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Modifier la dépense</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label for="editAmount">Montant (MAD)</label>
+                    <input type="number" id="editAmount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCategory">Catégorie</label>
+                    <select id="editCategory" required>
+                        <option value="Alimentation">Alimentation</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Logement">Logement</option>
+                        <option value="Loisirs">Loisirs</option>
+                        <option value="Santé">Santé</option>
+                        <option value="Autres">Autres</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editDate">Date</label>
+                    <input type="date" id="editDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="editDesc">Description</label>
+                    <input type="text" id="editDesc" placeholder="Note optionnelle">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit">Enregistrer</button>
+                    <button type="button" class="danger" id="deleteExpense">Supprimer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de connexion -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Connexion / Inscription</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-auth="login">Connexion</div>
+                <div class="auth-tab" data-auth="register">Inscription</div>
+            </div>
+            <form id="authForm">
+                <div class="form-group">
+                    <label for="authEmail">Email</label>
+                    <input type="email" id="authEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Mot de passe</label>
+                    <input type="password" id="authPassword" required>
+                </div>
+                <div class="form-group" id="confirmPasswordGroup" style="display: none;">
+                    <label for="authConfirmPassword">Confirmer le mot de passe</label>
+                    <input type="password" id="authConfirmPassword">
+                </div>
+                <button type="submit" id="authSubmit">Se connecter</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>Application de Suivi de Budget Personnel - PWA &copy; 2023</p>
+        </div>
+    </footer>
+<script src="script.js">
+
+</script>
+</body>
+
+</html>
